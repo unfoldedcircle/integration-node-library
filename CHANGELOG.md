@@ -11,6 +11,21 @@ _Changes in the next release_
 
 ---
 
+## 0.6.0 - 2026-12-01
+
+### Added
+
+- Add date, duration, timestamp and binary sensor device classes ([#67](https://github.com/unfoldedcircle/integration-node-library/pull/67)).
+- Add number entity support ([#68](https://github.com/unfoldedcircle/integration-node-library/pull/68)).
+- Add webview entity and `entity_available` / `entity_removed` events ([#77](https://github.com/unfoldedcircle/integration-node-library/pull/77)).
+
+### Changed
+
+- Update TypeScript to v6 and prepare for v7 ([#83](https://github.com/unfoldedcircle/integration-node-library/pull/83)).
+- Bump Node.js to 22.22.
+- Add Dependabot support ([#65](https://github.com/unfoldedcircle/integration-node-library/pull/65)).
+- Update packages.
+
 ## 0.5.0 - 2026-04-09
 
 ### Added
