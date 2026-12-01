@@ -17,10 +17,10 @@ Not supported:
 Requirements:
 
 - For local development and writing external integration drivers:
-  - Node.js v22.13 or newer (older versions are not supported by some dependencies).
+  - Node.js v22.22 or newer (older versions are not supported by some dependencies).
   - Node.js version manager [nvm](https://github.com/nvm-sh/nvm) can be used to switch versions.
 - For writing custom integration drivers running on the Remote device:
-  - Newer firmware versions contain Node.js v22.13
+  - Newer firmware versions contain Node.js v22.22
   - The Remote Two/3 firmware up to version 2.2.4 contains Node.js v20.16
   - The Remote Two/3 firmware up to version 1.9.2 contains Node.js v16.18
 
