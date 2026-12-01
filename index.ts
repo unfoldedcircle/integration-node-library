@@ -49,7 +49,7 @@ class IntegrationAPI extends EventEmitter {
   readonly #configDirPath: string;
   #driverInfo!: api.DriverInfo;
   #state: api.DeviceStates;
-  #server?: WebSocket.Server;
+  #server?: WebSocketServer;
   #clients: Map<WebSocket, WsClientMetadata>;
   #setupHandler?: (msg: api.SetupDriver) => Promise<api.SetupAction>;
   readonly #availableEntities: Entities;
