@@ -207,7 +207,13 @@ class IntegrationAPI extends EventEmitter {
       this.#fetchSupportedEntityTypes(connection, metadata);
 
       connection.on("message", async (message) => {
-        await this.#messageReceived(wsId, message.toString());
+        // Last line of defense: never let a message handling error escape as an unhandled promise rejection,
+        // which would terminate the integration driver process.
+        try {
+          await this.#messageReceived(wsId, message.toString());
+        } catch (e) {
+          log.error(`[${wsId}] Error processing message: %o`, e);
+        }
       });
 
       connection.on("close", () => {
@@ -526,112 +532,124 @@ class IntegrationAPI extends EventEmitter {
     }
 
     if (kind === "req") {
-      switch (msg) {
-        case api.Messages.GetDriverVersion:
-          await this.#sendResponse(wsHandle, api.MsgEvents.DriverVersion, this.getDriverVersion());
-          break;
+      try {
+        switch (msg) {
+          case api.Messages.GetDriverVersion:
+            await this.#sendResponse(wsHandle, api.MsgEvents.DriverVersion, this.getDriverVersion());
+            break;
 
-        case api.Messages.GetDeviceState:
-          await this.#sendResponse(wsHandle, api.MsgEvents.DeviceState, this.#getDeviceState());
-          break;
+          case api.Messages.GetDeviceState:
+            await this.#sendResponse(wsHandle, api.MsgEvents.DeviceState, this.#getDeviceState());
+            break;
 
-        case api.Messages.GetAvailableEntities: {
-          const availableEntities = await this.#getAvailableEntitiesForClient(wsId);
-          await this.#sendResponse(wsHandle, api.MsgEvents.AvailableEntities, {
-            available_entities: availableEntities
-          });
-          break;
+          case api.Messages.GetAvailableEntities: {
+            const availableEntities = await this.#getAvailableEntitiesForClient(wsId);
+            await this.#sendResponse(wsHandle, api.MsgEvents.AvailableEntities, {
+              available_entities: availableEntities
+            });
+            break;
+          }
+
+          case api.Messages.GetEntityStates:
+            await this.#sendResponse(wsHandle, api.MsgEvents.EntityStates, this.#getEntityStates());
+            break;
+
+          case api.Messages.EntityCommand:
+            await this.#entityCommand(wsHandle, msgData);
+            break;
+
+          case api.Messages.SubscribeEvents:
+            await this.#subscribeEvents(msgData);
+            await this.#sendOkResult(wsHandle);
+            break;
+
+          case api.Messages.UnsubscribeEvents:
+            await this.#unSubscribeEvents(msgData);
+            await this.#sendOkResult(wsHandle);
+            break;
+
+          case api.Messages.GetDriverMetadata:
+            await this.#sendResponse(wsHandle, api.MsgEvents.DriverMetadata, this.#driverInfo);
+            break;
+
+          case api.Messages.SetupDriver:
+            if (!(await this.#setupDriver(wsHandle, msgData))) {
+              await this.driverSetupError(wsHandle);
+            }
+            break;
+
+          case api.Messages.SetDriverUserData:
+            if (!(await this.#setDriverUserData(wsHandle, msgData))) {
+              await this.driverSetupError(wsHandle);
+            }
+            break;
+
+          case api.Messages.BrowseMedia:
+            await this.#browseMedia(wsHandle, msgData as BrowseMediaMsgData);
+            break;
+
+          case api.Messages.SearchMedia:
+            await this.#searchMedia(wsHandle, msgData as SearchMediaMsgData);
+            break;
+
+          default:
+            log.warn(`[${wsId}] Unhandled request: ${msg}`);
+            await this.#sendErrorResult(wsHandle);
+            break;
         }
-
-        case api.Messages.GetEntityStates:
-          await this.#sendResponse(wsHandle, api.MsgEvents.EntityStates, this.#getEntityStates());
-          break;
-
-        case api.Messages.EntityCommand:
-          await this.#entityCommand(wsHandle, msgData);
-          break;
-
-        case api.Messages.SubscribeEvents:
-          await this.#subscribeEvents(msgData);
-          await this.#sendOkResult(wsHandle);
-          break;
-
-        case api.Messages.UnsubscribeEvents:
-          await this.#unSubscribeEvents(msgData);
-          await this.#sendOkResult(wsHandle);
-          break;
-
-        case api.Messages.GetDriverMetadata:
-          await this.#sendResponse(wsHandle, api.MsgEvents.DriverMetadata, this.#driverInfo);
-          break;
-
-        case api.Messages.SetupDriver:
-          if (!(await this.#setupDriver(wsHandle, msgData))) {
-            await this.driverSetupError(wsHandle);
-          }
-          break;
-
-        case api.Messages.SetDriverUserData:
-          if (!(await this.#setDriverUserData(wsHandle, msgData))) {
-            await this.driverSetupError(wsHandle);
-          }
-          break;
-
-        case api.Messages.BrowseMedia:
-          await this.#browseMedia(wsHandle, msgData as BrowseMediaMsgData);
-          break;
-
-        case api.Messages.SearchMedia:
-          await this.#searchMedia(wsHandle, msgData as SearchMediaMsgData);
-          break;
-
-        default:
-          log.warn(`[${wsId}] Unhandled request: ${msg}`);
-          await this.#sendErrorResult(wsHandle);
-          break;
+      } catch (e) {
+        // RangeError / TypeError are raised by parameter validation, e.g. invalid paging options
+        const statusCode =
+          e instanceof RangeError || e instanceof TypeError ? api.StatusCodes.BadRequest : api.StatusCodes.ServerError;
+        log.error(`[${wsId}] Error handling request '${msg}' (id: ${id}), responding with ${statusCode}: %o`, e);
+        await this.#sendErrorResult(wsHandle, statusCode);
       }
     } else if (kind === "event") {
-      switch (msg) {
-        case api.MsgEvents.Connect:
-          this.emit(api.Events.Connect);
-          break;
+      try {
+        switch (msg) {
+          case api.MsgEvents.Connect:
+            this.emit(api.Events.Connect);
+            break;
 
-        case api.MsgEvents.Disconnect:
-          this.emit(api.Events.Disconnect);
-          break;
+          case api.MsgEvents.Disconnect:
+            this.emit(api.Events.Disconnect);
+            break;
 
-        case api.MsgEvents.EnterStandby:
-          this.emit(api.Events.EnterStandby);
-          break;
+          case api.MsgEvents.EnterStandby:
+            this.emit(api.Events.EnterStandby);
+            break;
 
-        case api.MsgEvents.ExitStandby:
-          this.emit(api.Events.ExitStandby);
-          break;
+          case api.MsgEvents.ExitStandby:
+            this.emit(api.Events.ExitStandby);
+            break;
 
-        case api.MsgEvents.AbortDriverSetup:
-          // always emit event to not break older clients
-          this.emit(api.Events.SetupDriverAbort, msgData);
-          if (this.#setupHandler) {
-            try {
-              // note: response action is ignored because we can't send anything back here
-              await this.#setupHandler(new api.AbortDriverSetup(msgData.error));
-            } catch (ex) {
-              log.error(`[${wsId}] Exception while aborting setup`, ex);
+          case api.MsgEvents.AbortDriverSetup:
+            // always emit event to not break older clients
+            this.emit(api.Events.SetupDriverAbort, msgData);
+            if (this.#setupHandler) {
+              try {
+                // note: response action is ignored because we can't send anything back here
+                await this.#setupHandler(new api.AbortDriverSetup(msgData.error));
+              } catch (ex) {
+                log.error(`[${wsId}] Exception while aborting setup`, ex);
+              }
             }
-          }
-          break;
+            break;
 
-        case api.MsgEvents.Oauth2Authorization:
-          this.emit(api.Events.Oauth2Authorization, msgData);
-          break;
+          case api.MsgEvents.Oauth2Authorization:
+            this.emit(api.Events.Oauth2Authorization, msgData);
+            break;
 
-        case api.MsgEvents.Oauth2Refreshed:
-          this.emit(api.Events.Oauth2Refreshed, msgData);
-          break;
+          case api.MsgEvents.Oauth2Refreshed:
+            this.emit(api.Events.Oauth2Refreshed, msgData);
+            break;
 
-        default:
-          log.warn(`[${wsId}] Unhandled event: ${msg}`);
-          break;
+          default:
+            log.warn(`[${wsId}] Unhandled event: ${msg}`);
+            break;
+        }
+      } catch (e) {
+        log.error(`[${wsId}] Error handling event '${msg}': %o`, e);
       }
     } else if (kind === "resp") {
       const statusCode = json.code;
@@ -930,7 +948,11 @@ class IntegrationAPI extends EventEmitter {
     }
 
     const request = data as msg.BrowseMediaMsgData;
-    const paging = api.Paging.fromOptions(request.paging);
+    const paging = this.#parsePaging(request.paging, "browse media");
+    if (!paging) {
+      await this.acknowledgeCommand(wsHandle, api.StatusCodes.BadRequest);
+      return;
+    }
     const result = await entity.browse({
       media_id: request.media_id,
       media_type: request.media_type,
@@ -968,7 +990,11 @@ class IntegrationAPI extends EventEmitter {
       return;
     }
 
-    const paging = api.Paging.fromOptions(request.paging);
+    const paging = this.#parsePaging(request.paging, "search media");
+    if (!paging) {
+      await this.acknowledgeCommand(wsHandle, api.StatusCodes.BadRequest);
+      return;
+    }
     const result = await entity.search({
       query: request.query,
       media_id: request.media_id,
@@ -981,6 +1007,26 @@ class IntegrationAPI extends EventEmitter {
       await this.acknowledgeCommand(wsHandle, result as api.StatusCodes);
     } else {
       await this.#sendResponse(wsHandle, api.MsgEvents.MediaSearch, result);
+    }
+  }
+
+  /**
+   * Validate the paging options of a media request.
+   *
+   * @param options raw paging options from the request message.
+   * @param context request description for logging.
+   * @returns the validated paging object, or undefined if the options are invalid.
+   */
+  #parsePaging(options: unknown, context: string): api.Paging | undefined {
+    if (options !== undefined && (options === null || typeof options !== "object" || Array.isArray(options))) {
+      log.warn("Ignoring %s: invalid paging options: %s", context, JSON.stringify(options));
+      return undefined;
+    }
+    try {
+      return api.Paging.fromOptions(options as api.PagingOptions | undefined);
+    } catch (e) {
+      log.warn("Ignoring %s: %s", context, e instanceof Error ? e.message : e);
+      return undefined;
     }
   }
 

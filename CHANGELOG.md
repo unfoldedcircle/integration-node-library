@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 _Changes in the next release_
 
+### Fixed
+
+- Exceptions while handling a WebSocket message no longer terminate the driver with an unhandled promise rejection.
+  Failed requests are answered with an error response: `400` for invalid input such as invalid `paging` options in
+  `browse_media` and `search_media`, `500` otherwise.
+
 ---
 
 ## 0.6.0 - 2026-12-01
