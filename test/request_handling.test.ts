@@ -68,7 +68,11 @@ async function setup(port: number) {
         })
       );
     } else if (parsed.kind === "resp") {
-      responses.get(parsed.req_id as number)?.(parsed);
+      // only dispatch to a handler registered for this numeric request id
+      const handler = typeof parsed.req_id === "number" ? responses.get(parsed.req_id) : undefined;
+      if (typeof handler === "function") {
+        handler(parsed);
+      }
     }
   });
   await new Promise<void>((resolve, reject) => {
