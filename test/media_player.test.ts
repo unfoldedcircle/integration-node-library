@@ -4,7 +4,9 @@ import {
   MediaPlayerOptions,
   MediaPlayerFeatures,
   MediaPlayerStates,
-  MediaPlayerAttributes
+  MediaPlayerAttributes,
+  MediaPlayerCommands,
+  GroupMember
 } from "../lib/entities/media_player.js";
 import { EntityType } from "../lib/entities/entity.js";
 
@@ -99,4 +101,37 @@ test("MediaPlayer constructor with language text description", (t) => {
 
   t.is(entity.id, "test");
   t.deepEqual(entity.description, { en: "unit test", de: "Unit Test" });
+});
+
+test("MediaPlayer speaker group names", (t) => {
+  t.is<string, string>(MediaPlayerFeatures.Grouping, "grouping");
+  t.is<string, string>(MediaPlayerAttributes.GroupMembers, "group_members");
+  t.is<string, string>(MediaPlayerAttributes.GroupCandidates, "group_candidates");
+  t.is<string, string>(MediaPlayerCommands.Join, "join");
+  t.is<string, string>(MediaPlayerCommands.Unjoin, "unjoin");
+});
+
+test("MediaPlayer with group attributes", (t) => {
+  const members: GroupMember[] = [
+    { entity_id: "media_player.living_room", name: "Living room" },
+    { entity_id: "media_player.kitchen" }
+  ];
+  const candidates: GroupMember[] = [{ entity_id: "media_player.bedroom", name: "Bedroom" }];
+
+  const entity = new MediaPlayer("media_player.living_room", "Living room", {
+    features: [MediaPlayerFeatures.Grouping],
+    attributes: {
+      [MediaPlayerAttributes.GroupMembers]: members,
+      [MediaPlayerAttributes.GroupCandidates]: candidates
+    }
+  });
+
+  t.deepEqual(entity.features, ["grouping"]);
+  t.deepEqual(JSON.parse(JSON.stringify(entity.attributes)), {
+    group_members: [
+      { entity_id: "media_player.living_room", name: "Living room" },
+      { entity_id: "media_player.kitchen" }
+    ],
+    group_candidates: [{ entity_id: "media_player.bedroom", name: "Bedroom" }]
+  });
 });

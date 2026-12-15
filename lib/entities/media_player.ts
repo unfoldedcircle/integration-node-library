@@ -143,7 +143,9 @@ export enum MediaPlayerFeatures {
   /** The player supports searching for media items. */
   SearchMedia = "search_media",
   /** The player provides a list of media classes as filter for searches. */
-  SearchMediaClasses = "search_media_classes"
+  SearchMediaClasses = "search_media_classes",
+  /** The player can be grouped with other players for synchronous playback. */
+  Grouping = "grouping"
 }
 
 /**
@@ -191,7 +193,14 @@ export enum MediaPlayerAttributes {
   /** List of media classes to use as a filter for `search_media`. */
   SearchMediaClasses = "search_media_classes",
   /** Supported media play actions. */
-  PlayMediaAction = "play_media_action"
+  PlayMediaAction = "play_media_action",
+  /**
+   * List of {@link GroupMember}: the players grouped with this one for synchronous playback, including this player.
+   * The group leader is the first item, if there is one. Empty if the player is not grouped.
+   */
+  GroupMembers = "group_members",
+  /** List of {@link GroupMember}: the players this one can be grouped with, without this player. */
+  GroupCandidates = "group_candidates"
 }
 
 /**
@@ -311,7 +320,17 @@ export enum MediaPlayerCommands {
   /** Play or enqueue a media item. */
   PlayMedia = "play_media",
   /** Remove all items from the playback queue. Current playback behavior is integration-dependent (keep playing the current item or clearing everything). */
-  ClearPlaylist = "clear_playlist"
+  ClearPlaylist = "clear_playlist",
+  /**
+   * Group the players in the `group_members` parameter with this player. This player plays, the others follow it.
+   * The parameter is a list of entity identifiers.
+   */
+  Join = "join",
+  /**
+   * Remove this player from its group. With the optional `group_members` parameter, a list of entity identifiers:
+   * remove these players from the group of this player instead.
+   */
+  Unjoin = "unjoin"
 }
 /**
  * Media-player entity device classes.
@@ -642,6 +661,18 @@ export class BrowseMediaItem {
 export class SearchMediaItem extends BrowseMediaItem {}
 
 /**
+ * A player in the `group_members` and `group_candidates` media-player attributes.
+ *
+ * The player does not have to be configured on the Remote.
+ */
+export interface GroupMember {
+  /** Entity identifier of the player. */
+  entity_id: string;
+  /** Optional fallback display name, 1 to 64 characters. Only shown if the entity is not configured on the Remote. */
+  name?: string;
+}
+
+/**
  * Response to a browse request.
  *
  * Created by the client and returned to the library in response to a browse request.
@@ -737,7 +768,7 @@ export interface MediaPlayerParams {
   description?: EntityDescription;
   features?: MediaPlayerFeatures[];
   attributes?: Partial<
-    Record<MediaPlayerAttributes, MediaPlayerStates | RepeatMode | string | string[] | number | boolean>
+    Record<MediaPlayerAttributes, MediaPlayerStates | RepeatMode | string | string[] | GroupMember[] | number | boolean>
   >;
   deviceClass?: MediaPlayerDeviceClasses;
   options?: Partial<Record<MediaPlayerOptions, string[] | number>>;

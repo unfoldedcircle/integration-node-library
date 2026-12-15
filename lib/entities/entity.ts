@@ -10,6 +10,7 @@ import assert from "node:assert";
 import { StatusCodes } from "../api_definitions.js";
 import log from "../loggers.js";
 import { toLanguageObject } from "../utils.js";
+import type { GroupMember } from "./media_player.js";
 
 /**
  * Available entity types.
@@ -41,9 +42,9 @@ export enum EntityType {
 
 export type EntityName = string | { [key: string]: string };
 export type EntityDescription = string | { [key: string]: string };
-export type EntityAttributes = { [key: string]: string | number | boolean | string[] | null };
+export type EntityAttributes = { [key: string]: string | number | boolean | string[] | GroupMember[] | null };
 export type EntityOptions = { [key: string]: string | number | boolean | object | null };
-export type EntityCommandParams = { [key: string]: string | number | boolean };
+export type EntityCommandParams = { [key: string]: string | number | boolean | string[] };
 
 export type CommandHandler = (entity: Entity, command: string, params?: EntityCommandParams) => Promise<StatusCodes>;
 
