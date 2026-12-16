@@ -131,7 +131,7 @@ class IntegrationAPI extends EventEmitter {
       try {
         raw = fs.readFileSync(driverConfig);
       } catch (e) {
-        throw Error(`Cannot load ${driverConfig}: ${e}`);
+        throw Error(`Cannot load ${driverConfig}: ${e}`, { cause: e });
       }
 
       try {
@@ -139,7 +139,7 @@ class IntegrationAPI extends EventEmitter {
         log.debug("Driver info loaded");
       } catch (e) {
         log.error(`Error parsing driver info: ${e}`);
-        throw Error("Error parsing driver info");
+        throw Error("Error parsing driver info", { cause: e });
       }
     } else {
       this.#driverInfo = driverConfig;
