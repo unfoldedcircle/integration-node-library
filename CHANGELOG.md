@@ -9,6 +9,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 _Changes in the next release_
 
+### Added
+
+- Media-player speaker groups: `Grouping`, `GroupVolume` and `GroupMute` features with their commands, the
+  `GroupMembers`, `GroupCandidates`, `GroupVolume` and `GroupMuted` attributes, and the `GroupMember` interface for the
+  items of the list attributes.
+
+### Changed
+
+- **Breaking for TypeScript users:** `EntityCommandParams` values can be a `string[]`, for the `group_members` command
+  parameter. Code which assigns the command parameters to a narrower type no longer compiles.
+- `EntityAttributes` and the media-player attributes accept a `GroupMember[]` value.
+
 ### Fixed
 
 - Exceptions while handling a WebSocket message no longer terminate the driver with an unhandled promise rejection.

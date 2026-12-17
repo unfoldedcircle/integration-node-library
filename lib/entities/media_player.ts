@@ -143,7 +143,13 @@ export enum MediaPlayerFeatures {
   /** The player supports searching for media items. */
   SearchMedia = "search_media",
   /** The player provides a list of media classes as filter for searches. */
-  SearchMediaClasses = "search_media_classes"
+  SearchMediaClasses = "search_media_classes",
+  /** The player can be grouped with other players for synchronous playback. */
+  Grouping = "grouping",
+  /** The volume of the whole group can be set and adjusted up and down. */
+  GroupVolume = "group_volume",
+  /** The whole group can be muted and un-muted. */
+  GroupMute = "group_mute"
 }
 
 /**
@@ -191,7 +197,19 @@ export enum MediaPlayerAttributes {
   /** List of media classes to use as a filter for `search_media`. */
   SearchMediaClasses = "search_media_classes",
   /** Supported media play actions. */
-  PlayMediaAction = "play_media_action"
+  PlayMediaAction = "play_media_action",
+  /**
+   * List of {@link GroupMember}: the players grouped with this one for synchronous playback, including this player.
+   * The group leader is the first item, if there is one. Empty if the player is not grouped.
+   * A player which is a permanent group lists its speakers and not itself.
+   */
+  GroupMembers = "group_members",
+  /** List of {@link GroupMember}: the players which can be added to the group of this player. */
+  GroupCandidates = "group_candidates",
+  /** Volume of the whole group: 0..100. The volume of the player if it is not grouped. */
+  GroupVolume = "group_volume",
+  /** True if all players of the group which can be muted are muted. */
+  GroupMuted = "group_muted"
 }
 
 /**
@@ -311,7 +329,34 @@ export enum MediaPlayerCommands {
   /** Play or enqueue a media item. */
   PlayMedia = "play_media",
   /** Remove all items from the playback queue. Current playback behavior is integration-dependent (keep playing the current item or clearing everything). */
-  ClearPlaylist = "clear_playlist"
+  ClearPlaylist = "clear_playlist",
+  /**
+   * Add the players in the `group_members` parameter to the group of this player. The parameter is a list of entity
+   * identifiers. The command can be sent to any member of a group.
+   */
+  Join = "join",
+  /**
+   * Remove this player from its group. With the optional `group_members` parameter, a list of entity identifiers:
+   * remove these players from the group of this player instead.
+   */
+  Unjoin = "unjoin",
+  /**
+   * Set the group to this player and the players in the `group_members` parameter, a list of entity identifiers.
+   * With an empty list this player plays alone.
+   */
+  SetGroup = "set_group",
+  /** Set the volume of the whole group to the `volume` parameter: 0..100. */
+  GroupVolume = "group_volume",
+  /** Increase the volume of the whole group. */
+  GroupVolumeUp = "group_volume_up",
+  /** Decrease the volume of the whole group. */
+  GroupVolumeDown = "group_volume_down",
+  /** Toggle the mute state of the whole group. */
+  GroupMuteToggle = "group_mute_toggle",
+  /** Mute the whole group. */
+  GroupMute = "group_mute",
+  /** Un-mute the whole group. */
+  GroupUnmute = "group_unmute"
 }
 /**
  * Media-player entity device classes.
@@ -642,6 +687,20 @@ export class BrowseMediaItem {
 export class SearchMediaItem extends BrowseMediaItem {}
 
 /**
+ * A player in the `group_members` and `group_candidates` media-player attributes.
+ *
+ * The player does not have to be configured on the Remote.
+ */
+export interface GroupMember {
+  /** Entity identifier of the player. */
+  entity_id: string;
+  /** Optional fallback display name, 1 to 64 characters. Only shown if the entity is not configured on the Remote. */
+  name?: string;
+  /** The player is a member which cannot be removed from the group. Only used in the `group_members` attribute. */
+  fixed?: boolean;
+}
+
+/**
  * Response to a browse request.
  *
  * Created by the client and returned to the library in response to a browse request.
@@ -737,7 +796,7 @@ export interface MediaPlayerParams {
   description?: EntityDescription;
   features?: MediaPlayerFeatures[];
   attributes?: Partial<
-    Record<MediaPlayerAttributes, MediaPlayerStates | RepeatMode | string | string[] | number | boolean>
+    Record<MediaPlayerAttributes, MediaPlayerStates | RepeatMode | string | string[] | GroupMember[] | number | boolean>
   >;
   deviceClass?: MediaPlayerDeviceClasses;
   options?: Partial<Record<MediaPlayerOptions, string[] | number>>;
