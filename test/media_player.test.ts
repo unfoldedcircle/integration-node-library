@@ -109,12 +109,26 @@ test("MediaPlayer speaker group names", (t) => {
   t.is<string, string>(MediaPlayerAttributes.GroupCandidates, "group_candidates");
   t.is<string, string>(MediaPlayerCommands.Join, "join");
   t.is<string, string>(MediaPlayerCommands.Unjoin, "unjoin");
+  t.is<string, string>(MediaPlayerCommands.SetGroup, "set_group");
+});
+
+test("MediaPlayer group volume names", (t) => {
+  t.is<string, string>(MediaPlayerFeatures.GroupVolume, "group_volume");
+  t.is<string, string>(MediaPlayerFeatures.GroupMute, "group_mute");
+  t.is<string, string>(MediaPlayerAttributes.GroupVolume, "group_volume");
+  t.is<string, string>(MediaPlayerAttributes.GroupMuted, "group_muted");
+  t.is<string, string>(MediaPlayerCommands.GroupVolume, "group_volume");
+  t.is<string, string>(MediaPlayerCommands.GroupVolumeUp, "group_volume_up");
+  t.is<string, string>(MediaPlayerCommands.GroupVolumeDown, "group_volume_down");
+  t.is<string, string>(MediaPlayerCommands.GroupMuteToggle, "group_mute_toggle");
+  t.is<string, string>(MediaPlayerCommands.GroupMute, "group_mute");
+  t.is<string, string>(MediaPlayerCommands.GroupUnmute, "group_unmute");
 });
 
 test("MediaPlayer with group attributes", (t) => {
   const members: GroupMember[] = [
     { entity_id: "media_player.living_room", name: "Living room" },
-    { entity_id: "media_player.kitchen" }
+    { entity_id: "media_player.kitchen", fixed: true }
   ];
   const candidates: GroupMember[] = [{ entity_id: "media_player.bedroom", name: "Bedroom" }];
 
@@ -122,7 +136,9 @@ test("MediaPlayer with group attributes", (t) => {
     features: [MediaPlayerFeatures.Grouping],
     attributes: {
       [MediaPlayerAttributes.GroupMembers]: members,
-      [MediaPlayerAttributes.GroupCandidates]: candidates
+      [MediaPlayerAttributes.GroupCandidates]: candidates,
+      [MediaPlayerAttributes.GroupVolume]: 40,
+      [MediaPlayerAttributes.GroupMuted]: false
     }
   });
 
@@ -130,8 +146,10 @@ test("MediaPlayer with group attributes", (t) => {
   t.deepEqual(JSON.parse(JSON.stringify(entity.attributes)), {
     group_members: [
       { entity_id: "media_player.living_room", name: "Living room" },
-      { entity_id: "media_player.kitchen" }
+      { entity_id: "media_player.kitchen", fixed: true }
     ],
-    group_candidates: [{ entity_id: "media_player.bedroom", name: "Bedroom" }]
+    group_candidates: [{ entity_id: "media_player.bedroom", name: "Bedroom" }],
+    group_volume: 40,
+    group_muted: false
   });
 });

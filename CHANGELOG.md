@@ -11,8 +11,9 @@ _Changes in the next release_
 
 ### Added
 
-- Media-player speaker groups: `Grouping` feature, `GroupMembers` and `GroupCandidates` attributes, `Join` and `Unjoin`
-  commands, and the `GroupMember` interface for the items of both attributes.
+- Media-player speaker groups: `Grouping`, `GroupVolume` and `GroupMute` features with their commands, the
+  `GroupMembers`, `GroupCandidates`, `GroupVolume` and `GroupMuted` attributes, and the `GroupMember` interface for the
+  items of the list attributes.
 
 ### Changed
 
