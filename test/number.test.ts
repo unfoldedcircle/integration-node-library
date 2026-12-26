@@ -1,5 +1,5 @@
 import test from "ava";
-import { EntityType } from "../lib/entities/entity.js";
+import { EntityCommandParams, EntityType } from "../lib/entities/entity.js";
 import {
   Number,
   NumberStates,
@@ -189,7 +189,7 @@ test("Number command execution and handler", async (t) => {
 
   // Set handler
   let lastCmd: string | undefined;
-  let lastParams: Record<string, string | number | boolean> | undefined;
+  let lastParams: EntityCommandParams | undefined;
 
   entity.setCmdHandler(async (_entity, cmd, params) => {
     lastCmd = cmd;
