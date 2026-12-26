@@ -112,6 +112,12 @@ test("MediaPlayer speaker group names", (t) => {
   t.is<string, string>(MediaPlayerCommands.SetGroup, "set_group");
 });
 
+test("MediaPlayer playback transfer names", (t) => {
+  t.is<string, string>(MediaPlayerFeatures.TransferPlayback, "transfer_playback");
+  t.is<string, string>(MediaPlayerAttributes.TransferSources, "transfer_sources");
+  t.is<string, string>(MediaPlayerCommands.TransferPlayback, "transfer_playback");
+});
+
 test("MediaPlayer group volume names", (t) => {
   t.is<string, string>(MediaPlayerFeatures.GroupVolume, "group_volume");
   t.is<string, string>(MediaPlayerFeatures.GroupMute, "group_mute");

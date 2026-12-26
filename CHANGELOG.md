@@ -14,6 +14,7 @@ _Changes in the next release_
 - Media-player speaker groups: `Grouping`, `GroupVolume` and `GroupMute` features with their commands, the
   `GroupMembers`, `GroupCandidates`, `GroupVolume` and `GroupMuted` attributes, and the `GroupMember` interface for the
   items of the list attributes.
+- Media-player playback transfer: `TransferPlayback` feature and command, `TransferSources` attribute.
 
 ### Changed
 

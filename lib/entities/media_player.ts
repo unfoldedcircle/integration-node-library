@@ -149,7 +149,9 @@ export enum MediaPlayerFeatures {
   /** The volume of the whole group can be set and adjusted up and down. */
   GroupVolume = "group_volume",
   /** The whole group can be muted and un-muted. */
-  GroupMute = "group_mute"
+  GroupMute = "group_mute",
+  /** The playback of another player can be moved to the player. */
+  TransferPlayback = "transfer_playback"
 }
 
 /**
@@ -209,7 +211,9 @@ export enum MediaPlayerAttributes {
   /** Volume of the whole group: 0..100. The volume of the player if it is not grouped. */
   GroupVolume = "group_volume",
   /** True if all players of the group which can be muted are muted. */
-  GroupMuted = "group_muted"
+  GroupMuted = "group_muted",
+  /** List of {@link GroupMember}: the players whose playback can be moved to this player now. */
+  TransferSources = "transfer_sources"
 }
 
 /**
@@ -356,7 +360,12 @@ export enum MediaPlayerCommands {
   /** Mute the whole group. */
   GroupMute = "group_mute",
   /** Un-mute the whole group. */
-  GroupUnmute = "group_unmute"
+  GroupUnmute = "group_unmute",
+  /**
+   * Move the playback of the player in the optional `source` parameter, an entity identifier, to this player. Without
+   * the parameter, the driver takes a player which is playing.
+   */
+  TransferPlayback = "transfer_playback"
 }
 /**
  * Media-player entity device classes.
@@ -687,7 +696,7 @@ export class BrowseMediaItem {
 export class SearchMediaItem extends BrowseMediaItem {}
 
 /**
- * A player in the `group_members` and `group_candidates` media-player attributes.
+ * A player in the `group_members`, `group_candidates` and `transfer_sources` media-player attributes.
  *
  * The player does not have to be configured on the Remote.
  */
