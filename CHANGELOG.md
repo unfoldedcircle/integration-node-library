@@ -9,26 +9,29 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 _Changes in the next release_
 
+---
+
+## 0.7.0 - 2026-12-26
+
 ### Added
 
 - Media-player speaker groups: `Grouping`, `GroupVolume` and `GroupMute` features with their commands, the
   `GroupMembers`, `GroupCandidates`, `GroupVolume` and `GroupMuted` attributes, and the `GroupMember` interface for the
-  items of the list attributes.
-- Media-player playback transfer: `TransferPlayback` feature and command, `TransferSources` attribute.
+  items of the list attributes ([#97](https://github.com/unfoldedcircle/integration-node-library/pull/97)).
+- Media-player playback transfer: `TransferPlayback` feature and command, `TransferSources` attribute ([#97](https://github.com/unfoldedcircle/integration-node-library/pull/97)).
 
 ### Changed
 
 - **Breaking for TypeScript users:** `EntityCommandParams` values can be a `string[]`, for the `group_members` command
-  parameter. Code which assigns the command parameters to a narrower type no longer compiles.
-- `EntityAttributes` and the media-player attributes accept a `GroupMember[]` value.
+  parameter. Code which assigns the command parameters to a narrower type no longer compiles ([#97](https://github.com/unfoldedcircle/integration-node-library/pull/97)).
+- `EntityAttributes` and the media-player attributes accept a `GroupMember[]` value ([#97](https://github.com/unfoldedcircle/integration-node-library/pull/97)).
+- Update packages.
 
 ### Fixed
 
 - Exceptions while handling a WebSocket message no longer terminate the driver with an unhandled promise rejection.
   Failed requests are answered with an error response: `400` for invalid input such as invalid `paging` options in
-  `browse_media` and `search_media`, `500` otherwise.
-
----
+  `browse_media` and `search_media`, `500` otherwise ([#92](https://github.com/unfoldedcircle/integration-node-library/pull/92)).
 
 ## 0.6.0 - 2026-12-01
 
