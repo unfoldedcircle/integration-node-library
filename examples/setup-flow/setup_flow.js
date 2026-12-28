@@ -143,7 +143,7 @@ async function handleUserDataResponse(msg) {
     const choice = msg.inputValues["step1.choice"];
     if (!choice) {
       // Rejected input: show the same page again with an error message, so that the user can correct the input.
-      // Requires `min_core_api` 0.19.0 or newer in the driver metadata!
+      // This requires a Remote reporting API version 0.55.1 or newer!
       return colorSelectionPage(uc.IntegrationSetupError.InvalidInput, {
         en: "No color selected. Please choose a color to continue.",
         de: "Keine Farbe ausgewählt. Bitte wähle eine Farbe, um fortzufahren."

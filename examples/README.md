@@ -62,11 +62,13 @@ This is done by returning a `RequestUserInput` with `IntegrationSetupError.Inval
 To abort the setup instead, return a `SetupError`, which also accepts an error message for the user.
 
 ⚠️ The error messages and the error codes `DriverUnavailable`, `InvalidInput`, `Aborted`, `AlreadyConfigured` and
-`NotSupported` require a Remote reporting API version `0.19.0` or newer:
+`NotSupported` require a Remote reporting API version `0.55.1` or newer:
 
 - An older Remote ignores the error message.
 - An older Remote drops the whole message if it contains one of these error codes, and ends the setup if any other error
-  is sent with an input screen. A driver using them must declare `"min_core_api": "0.19.0"` in its driver metadata.
+  is sent with an input screen. Only send them if the version returned by `getRemoteVersion()` is new enough.
+- A driver requiring them should declare `"min_core_api": "0.55.1"` or newer in its driver metadata. This is not yet
+  checked at the moment, but a future release of the Remote core or this library will check it and refuse the connection.
 
 The available input settings are defined in the [Integration-API asyncapi.yaml definition](https://github.com/unfoldedcircle/core-api/tree/main/integration-api)
 and are not yet available as classes.

@@ -29,7 +29,7 @@ async function setup(port: number, setupHandler?: (msg: SetupDriver) => Promise<
     {
       driver_id: `test_setup_flow_driver_${port}`,
       version: "1.0.0",
-      min_core_api: "0.19.0",
+      min_core_api: "0.55.1",
       name: { en: "Test Setup Flow Driver" },
       port
     },

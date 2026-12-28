@@ -1258,7 +1258,7 @@ class IntegrationAPI extends EventEmitter {
   /**
    * Request user input during the driver setup flow.
    *
-   * ⚠️ `error` and `errorMessage` require a Remote reporting API version `0.19.0` or newer, see {@link api.RequestUserInput}.
+   * ⚠️ `error` and `errorMessage` require a Remote reporting API version `0.55.1` or newer, see {@link api.RequestUserInput}.
    *
    * @param {WsHandle} wsHandle The WebSocket handle received in the `EVENTS.SETUP_DRIVER` event.
    * @param {string|Map<string, string>|Object<string, string>} title A human-readable title of the request screen. Either a string, which will be mapped to english, or a Map / Object containing multiple language strings.
@@ -1312,7 +1312,7 @@ class IntegrationAPI extends EventEmitter {
    *
    * Further setup flow messages will be ignored by the Remote.
    *
-   * ⚠️ `errorMessage` and some error codes require a Remote reporting API version `0.19.0` or newer, see {@link api.SetupError}.
+   * ⚠️ `errorMessage` and some error codes require a Remote reporting API version `0.55.1` or newer, see {@link api.SetupError}.
    *
    * @param {WsHandle} wsHandle The WebSocket handle received in the `EVENTS.SETUP_DRIVER` event.
    * @param {string} error The error reason, see {@link api.IntegrationSetupError}.

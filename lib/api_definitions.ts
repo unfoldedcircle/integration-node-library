@@ -104,8 +104,12 @@ export enum EventCategory {
  * More detailed error reason for a `state: ERROR` condition, and for rejected user input with `InvalidInput`.
  *
  * ⚠️ `DriverUnavailable`, `InvalidInput`, `Aborted`, `AlreadyConfigured` and `NotSupported` require a Remote reporting
- * API version `0.19.0` or newer. An older Remote drops the whole message if it contains one of these codes. A driver
- * sending them must declare `min_core_api: "0.19.0"` in its driver metadata.
+ * API version `0.55.1` or newer. An older Remote drops the whole message if it contains one of these codes: only
+ * send them if the version returned by `IntegrationAPI.getRemoteVersion()` is new enough.
+ *
+ * A driver requiring these codes should declare `min_core_api: "0.55.1"` or newer in its driver metadata. This is not
+ * yet checked at the moment, but a future release of the Remote core or this library will check it and refuse the
+ * connection.
  */
 export enum IntegrationSetupError {
   /** No further error information available. */
@@ -118,21 +122,21 @@ export enum IntegrationSetupError {
   AuthorizationError = "AUTHORIZATION_ERROR",
   /** An operation against the device or service timed out. */
   Timeout = "TIMEOUT",
-  /** The integration driver is not running or not connected. Set by the Remote. Requires API version `0.19.0`. */
+  /** The integration driver is not running or not connected. Set by the Remote. Requires API version `0.55.1`. */
   DriverUnavailable = "DRIVER_UNAVAILABLE",
   /**
    * The data provided by the user was rejected. Use it with {@link RequestUserInput} to let the user correct the input
-   * without starting over. Requires API version `0.19.0`.
+   * without starting over. Requires API version `0.55.1`.
    */
   InvalidInput = "INVALID_INPUT",
-  /** The setup was stopped by a client. Set by the Remote. Requires API version `0.19.0`. */
+  /** The setup was stopped by a client. Set by the Remote. Requires API version `0.55.1`. */
   Aborted = "ABORTED",
   /**
-   * An integration instance already exists and no reconfiguration was requested. Requires API version `0.19.0`.
+   * An integration instance already exists and no reconfiguration was requested. Requires API version `0.55.1`.
    */
   AlreadyConfigured = "ALREADY_CONFIGURED",
   /**
-   * The driver does not support the requested operation, e.g. reconfiguration. Requires API version `0.19.0`.
+   * The driver does not support the requested operation, e.g. reconfiguration. Requires API version `0.55.1`.
    */
   NotSupported = "NOT_SUPPORTED",
   /** Any other error. Use an error message to say what happened. */
@@ -166,7 +170,7 @@ export class SetupDriver {
  *
  * The optional `language` parameter is the language of the user interface driving the setup, e.g. `en` or `de_CH`.
  * A driver should return its page texts and error messages in this language, and may add `en` as a fallback.
- * It is only sent by a Remote reporting API version `0.19.0` or newer.
+ * A Remote reporting an API version below `0.55.1` may not send it.
  *
  * The integration driver has to respond with one of the following action objects:
  * - `RequestUserInput`: request a user input
@@ -236,9 +240,9 @@ export class SetupAction {
  * To let the user correct rejected input, return the input page again with the `IntegrationSetupError.InvalidInput`
  * error and an optional error message. The Remote shows the message with the page and the setup continues.
  *
- * ⚠️ `error` and `errorMessage` require a Remote reporting API version `0.19.0` or newer. An older Remote drops the whole
- * message if it contains one of the new error codes, and ends the setup with any other error code. A driver using them
- * must declare `min_core_api: "0.19.0"` in its driver metadata.
+ * ⚠️ `error` and `errorMessage` require a Remote reporting API version `0.55.1` or newer. An older Remote drops the whole
+ * message if it contains one of the new error codes, and ends the setup with any other error code. See
+ * {@link IntegrationSetupError} about checking the version and `min_core_api`.
  *
  * All text strings are either a simple string, which will be mapped to English, or a Map / Object containing multiple language strings.
  * @param {string | Map<string, string>|Object.<string, string>} title Title of the request screen.
@@ -298,7 +302,7 @@ export class RequestUserConfirmation extends SetupAction {
 /**
  * Setup action to abort setup process due to an error.
  *
- * ⚠️ The error message requires a Remote reporting API version `0.19.0` or newer, an older Remote ignores it. See
+ * ⚠️ The error message requires a Remote reporting API version `0.55.1` or newer, an older Remote ignores it. See
  * {@link IntegrationSetupError} for the error codes with the same requirement: an older Remote drops the whole message.
  *
  * @param {string} errorType The error reason, see {@link IntegrationSetupError}. Defaults to `Other`.

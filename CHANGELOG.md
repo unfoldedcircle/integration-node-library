@@ -11,13 +11,12 @@ _Changes in the next release_
 
 ### Added
 
-- Driver setup flow, requires a Remote reporting API version `0.19.0` or newer ([#101](https://github.com/unfoldedcircle/integration-node-library/pull/101)):
+- Driver setup flow, requires a Remote reporting API version `0.55.1` or newer ([#101](https://github.com/unfoldedcircle/integration-node-library/pull/101)):
   - Optional error message for the user in `SetupError` and `driverSetupError()`.
   - Optional error and error message in `RequestUserInput` and `requestDriverSetupUserInput()`, to let the user correct
     rejected input.
   - `DriverUnavailable`, `InvalidInput`, `Aborted`, `AlreadyConfigured` and `NotSupported` codes in
-    `IntegrationSetupError`. A driver sending them must declare `min_core_api: "0.19.0"` in its metadata, because an
-    older Remote drops the whole message.
+    `IntegrationSetupError`. Only send them if the Remote is new enough, an older Remote drops the whole message.
   - Optional user interface `language` in `DriverSetupRequest`.
 
 ---
