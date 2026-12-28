@@ -1030,7 +1030,10 @@ class IntegrationAPI extends EventEmitter {
     }
   }
 
-  async #setupDriver(wsHandle: WsHandle, data: { setup_data: { [key: string]: string }; reconfigure?: boolean }) {
+  async #setupDriver(
+    wsHandle: WsHandle,
+    data: { setup_data: { [key: string]: string }; reconfigure?: boolean; language?: string }
+  ) {
     if (this.#setupHandler) {
       await this.acknowledgeCommand(wsHandle);
     }
@@ -1053,11 +1056,17 @@ class IntegrationAPI extends EventEmitter {
     // new setup-handler logic as in Python integration library
     let result = false;
     try {
-      const action = await this.#setupHandler(new api.DriverSetupRequest(reconfigure, data.setup_data));
+      const action = await this.#setupHandler(new api.DriverSetupRequest(reconfigure, data.setup_data, data.language));
 
       if (action instanceof api.RequestUserInput) {
         await this.driverSetupProgress(wsHandle);
-        await this.requestDriverSetupUserInput(wsHandle, action.title, action.settings);
+        await this.requestDriverSetupUserInput(
+          wsHandle,
+          action.title,
+          action.settings,
+          action.error,
+          action.errorMessage
+        );
         result = true;
       } else if (action instanceof api.RequestUserConfirmation) {
         await this.driverSetupProgress(wsHandle);
@@ -1073,7 +1082,7 @@ class IntegrationAPI extends EventEmitter {
         await this.driverSetupComplete(wsHandle);
         result = true;
       } else if (action instanceof api.SetupError) {
-        await this.driverSetupError(wsHandle, action.errorType);
+        await this.driverSetupError(wsHandle, action.errorType, action.errorMessage);
         result = true;
       }
       // TODO define custom exceptions?
@@ -1125,7 +1134,13 @@ class IntegrationAPI extends EventEmitter {
       }
 
       if (action instanceof api.RequestUserInput) {
-        await this.requestDriverSetupUserInput(wsHandle, action.title, action.settings);
+        await this.requestDriverSetupUserInput(
+          wsHandle,
+          action.title,
+          action.settings,
+          action.error,
+          action.errorMessage
+        );
         result = true;
       } else if (action instanceof api.RequestUserConfirmation) {
         await this.requestDriverSetupUserConfirmation(
@@ -1140,7 +1155,7 @@ class IntegrationAPI extends EventEmitter {
         await this.driverSetupComplete(wsHandle);
         result = true;
       } else if (action instanceof api.SetupError) {
-        await this.driverSetupError(wsHandle, action.errorType);
+        await this.driverSetupError(wsHandle, action.errorType, action.errorMessage);
         result = true;
       }
 
@@ -1233,19 +1248,28 @@ class IntegrationAPI extends EventEmitter {
   /**
    * Request user input during the driver setup flow.
    *
+   * ⚠️ `error` and `errorMessage` require a Remote reporting API version `0.19.0` or newer, see {@link api.RequestUserInput}.
+   *
    * @param {WsHandle} wsHandle The WebSocket handle received in the `EVENTS.SETUP_DRIVER` event.
    * @param {string|Map<string, string>|Object<string, string>} title A human-readable title of the request screen. Either a string, which will be mapped to english, or a Map / Object containing multiple language strings.
    * @param {Array<object>} settings Array of input field definition objects. See Integration-API specification.
+   * @param {api.IntegrationSetupError} error Optional error to show with the page, if the user input was rejected. The API only defines `InvalidInput` for this, which is also the default if only `errorMessage` is set.
+   * @param {string|Map<string, string>|Object<string, string>} errorMessage Optional error message for the user. Either a string, which will be mapped to english, or a Map / Object containing multiple language strings.
    */
   async requestDriverSetupUserInput(
     wsHandle: WsHandle,
     title: string | Map<string, string> | { [key: string]: string },
-    settings: Record<string, unknown>[]
+    settings: Record<string, unknown>[],
+    error?: api.IntegrationSetupError,
+    errorMessage?: string | Map<string, string> | { [key: string]: string }
   ) {
     // Note: method cannot be private: used in old integration drivers which don't use the setupHandler yet
     const msgData = {
       event_type: "SETUP",
       state: "WAIT_USER_ACTION",
+      // undefined values are not included in the JSON message
+      error: error ?? (errorMessage ? api.IntegrationSetupError.InvalidInput : undefined),
+      error_message: toLanguageObject(errorMessage) ?? undefined,
       require_user_action: {
         input: {
           title: toLanguageObject(title),
@@ -1277,15 +1301,24 @@ class IntegrationAPI extends EventEmitter {
    *
    * Further setup flow messages will be ignored by the Remote.
    *
+   * ⚠️ `errorMessage` and some error codes require a Remote reporting API version `0.19.0` or newer, see {@link api.SetupError}.
+   *
    * @param {WsHandle} wsHandle The WebSocket handle received in the `EVENTS.SETUP_DRIVER` event.
-   * @param {string} error The error reason. TODO create enum.
+   * @param {string} error The error reason, see {@link api.IntegrationSetupError}.
+   * @param {string|Map<string, string>|Object<string, string>} errorMessage Optional error message for the user. Either a string, which will be mapped to english, or a Map / Object containing multiple language strings.
    */
-  async driverSetupError(wsHandle: WsHandle, error: string = "OTHER") {
+  async driverSetupError(
+    wsHandle: WsHandle,
+    error: string = "OTHER",
+    errorMessage?: string | Map<string, string> | { [key: string]: string }
+  ) {
     // Note: method cannot be private: used in old integration drivers which don't use the setupHandler yet
     const msgData = {
       event_type: "STOP",
       state: "ERROR",
-      error
+      error,
+      // undefined values are not included in the JSON message
+      error_message: toLanguageObject(errorMessage) ?? undefined
     };
     await this.#sendEvent(wsHandle.wsId, api.MsgEvents.DriverSetupChange, msgData, api.EventCategory.Device);
   }

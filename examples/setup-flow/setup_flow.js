@@ -75,6 +75,17 @@ async function handleDriverSetup(msg) {
     return new uc.SetupComplete();
   }
 
+  return colorSelectionPage();
+}
+
+/**
+ * Create the input page to select a color.
+ *
+ * @param {uc.IntegrationSetupError} [error] optional error to show with the page if the user input was rejected.
+ * @param {string|Map<string, string>|Object<string, string>} [errorMessage] optional error message for the user.
+ * @return {uc.RequestUserInput} the SetupAction to request the user input
+ */
+function colorSelectionPage(error, errorMessage) {
   // Dropdown selections are usually set dynamically, e.g. with found devices etc.
   const dropdownItems = [
     { id: "red", label: { en: "Red", de: "Rot" } },
@@ -82,7 +93,7 @@ async function handleDriverSetup(msg) {
     { id: "blue", label: { en: "Blue", de: "Blau" } }
   ];
 
-  return new uc.RequestUserInput({ en: "Please choose", de: "Bitte auswählen" }, [
+  const settings = [
     {
       id: "info",
       label: { en: "Setup flow example", de: "Setup Flow Beispiel" },
@@ -106,7 +117,9 @@ async function handleDriverSetup(msg) {
         de: "Wähle Farbe"
       }
     }
-  ]);
+  ];
+
+  return new uc.RequestUserInput({ en: "Please choose", de: "Bitte auswählen" }, settings, error, errorMessage);
 }
 
 /**
@@ -128,6 +141,14 @@ async function handleUserDataResponse(msg) {
 
   if ("step1.choice" in msg.inputValues) {
     const choice = msg.inputValues["step1.choice"];
+    if (!choice) {
+      // Rejected input: show the same page again with an error message, so that the user can correct the input.
+      // Requires `min_core_api` 0.19.0 or newer in the driver metadata!
+      return colorSelectionPage(uc.IntegrationSetupError.InvalidInput, {
+        en: "No color selected. Please choose a color to continue.",
+        de: "Keine Farbe ausgewählt. Bitte wähle eine Farbe, um fortzufahren."
+      });
+    }
     console.log("Chosen color:", choice);
     return new uc.RequestUserInput({ en: "Step 2" }, [
       {
@@ -156,7 +177,8 @@ async function handleUserDataResponse(msg) {
   }
 
   console.log("No choice was received");
-  return new uc.SetupError();
+  // Abort the setup and tell the user why. A plain string is mapped to English.
+  return new uc.SetupError(uc.IntegrationSetupError.Other, "No color choice was received");
 }
 
 driver.on(uc.Events.Connect, async () => {

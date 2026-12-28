@@ -57,6 +57,17 @@ If the user selects the _expert_ option in the main setup screen:
 2. The chosen option will be shown in the next input screen with another setting, on how many button entities to create.
 3. The number of push buttons are created.
 
+If no color is selected, the first input screen is shown again with an error message, and the user can correct the input.
+This is done by returning a `RequestUserInput` with `IntegrationSetupError.InvalidInput` and an error message.
+To abort the setup instead, return a `SetupError`, which also accepts an error message for the user.
+
+⚠️ The error messages and the error codes `DriverUnavailable`, `InvalidInput`, `Aborted`, `AlreadyConfigured` and
+`NotSupported` require a Remote reporting API version `0.19.0` or newer:
+
+- An older Remote ignores the error message.
+- An older Remote drops the whole message if it contains one of these error codes, and ends the setup if any other error
+  is sent with an input screen. A driver using them must declare `"min_core_api": "0.19.0"` in its driver metadata.
+
 The available input settings are defined in the [Integration-API asyncapi.yaml definition](https://github.com/unfoldedcircle/core-api/tree/main/integration-api)
 and are not yet available as classes.
 
