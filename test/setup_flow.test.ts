@@ -118,6 +118,16 @@ const actions: { name: string; action: () => SetupAction; expected: object }[] =
     expected: { event_type: "STOP", state: "ERROR", error: "NOT_SUPPORTED" }
   },
   {
+    name: "SetupError with empty Map message",
+    action: () => new SetupError(IntegrationSetupError.NotFound, new Map()),
+    expected: { event_type: "STOP", state: "ERROR", error: "NOT_FOUND" }
+  },
+  {
+    name: "RequestUserInput with empty object message",
+    action: () => new RequestUserInput("Enter PIN", settings, undefined, {}),
+    expected: { event_type: "SETUP", state: "WAIT_USER_ACTION", require_user_action: inputPage }
+  },
+  {
     name: "RequestUserInput without error",
     action: () => new RequestUserInput("Enter PIN", settings),
     expected: { event_type: "SETUP", state: "WAIT_USER_ACTION", require_user_action: inputPage }

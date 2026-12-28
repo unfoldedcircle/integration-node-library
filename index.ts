@@ -45,6 +45,16 @@ type WsClientMetadata = {
   supportedEntityTypesPromise?: Promise<Set<string> | undefined>;
 };
 
+/**
+ * Convert an optional setup error message to a language object.
+ *
+ * An empty message is not sent, so that the Remote shows its own text for the error code.
+ */
+function toErrorMessage(text?: string | Map<string, string> | { [key: string]: string }) {
+  const message = toLanguageObject(text);
+  return message && Object.keys(message).length > 0 ? message : undefined;
+}
+
 class IntegrationAPI extends EventEmitter {
   readonly #configDirPath: string;
   #driverInfo!: api.DriverInfo;
@@ -1264,12 +1274,13 @@ class IntegrationAPI extends EventEmitter {
     errorMessage?: string | Map<string, string> | { [key: string]: string }
   ) {
     // Note: method cannot be private: used in old integration drivers which don't use the setupHandler yet
+    const message = toErrorMessage(errorMessage);
     const msgData = {
       event_type: "SETUP",
       state: "WAIT_USER_ACTION",
       // undefined values are not included in the JSON message
-      error: error ?? (errorMessage ? api.IntegrationSetupError.InvalidInput : undefined),
-      error_message: toLanguageObject(errorMessage) ?? undefined,
+      error: error ?? (message ? api.IntegrationSetupError.InvalidInput : undefined),
+      error_message: message,
       require_user_action: {
         input: {
           title: toLanguageObject(title),
@@ -1318,7 +1329,7 @@ class IntegrationAPI extends EventEmitter {
       state: "ERROR",
       error,
       // undefined values are not included in the JSON message
-      error_message: toLanguageObject(errorMessage) ?? undefined
+      error_message: toErrorMessage(errorMessage)
     };
     await this.#sendEvent(wsHandle.wsId, api.MsgEvents.DriverSetupChange, msgData, api.EventCategory.Device);
   }
