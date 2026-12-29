@@ -101,14 +101,45 @@ export enum EventCategory {
 }
 
 /**
- * More detailed error reason for `state: ERROR` condition.
+ * More detailed error reason for a `state: ERROR` condition, and for rejected user input with `InvalidInput`.
+ *
+ * ⚠️ `DriverUnavailable`, `InvalidInput`, `Aborted`, `AlreadyConfigured` and `NotSupported` require a Remote reporting
+ * API version `0.55.1` or newer. An older Remote drops the whole message if it contains one of these codes: only
+ * send them if the version returned by `IntegrationAPI.getRemoteVersion()` is new enough.
+ *
+ * A driver requiring these codes should declare `min_core_api: "0.55.1"` or newer in its driver metadata. This is not
+ * yet checked at the moment, but a future release of the Remote core or this library will check it and refuse the
+ * connection.
  */
 export enum IntegrationSetupError {
+  /** No further error information available. */
   None = "NONE",
+  /** The device or service to set up could not be found. */
   NotFound = "NOT_FOUND",
+  /** The device or service could not be reached. */
   ConnectionRefused = "CONNECTION_REFUSED",
+  /** The device or service rejected the credentials or the pairing. */
   AuthorizationError = "AUTHORIZATION_ERROR",
+  /** An operation against the device or service timed out. */
   Timeout = "TIMEOUT",
+  /** The integration driver is not running or not connected. Set by the Remote. Requires API version `0.55.1`. */
+  DriverUnavailable = "DRIVER_UNAVAILABLE",
+  /**
+   * The data provided by the user was rejected. Use it with {@link RequestUserInput} to let the user correct the input
+   * without starting over. Requires API version `0.55.1`.
+   */
+  InvalidInput = "INVALID_INPUT",
+  /** The setup was stopped by a client. Set by the Remote. Requires API version `0.55.1`. */
+  Aborted = "ABORTED",
+  /**
+   * An integration instance already exists and no reconfiguration was requested. Requires API version `0.55.1`.
+   */
+  AlreadyConfigured = "ALREADY_CONFIGURED",
+  /**
+   * The driver does not support the requested operation, e.g. reconfiguration. Requires API version `0.55.1`.
+   */
+  NotSupported = "NOT_SUPPORTED",
+  /** Any other error. Use an error message to say what happened. */
   Other = "OTHER"
 }
 
@@ -137,6 +168,10 @@ export class SetupDriver {
  *
  * ⚠️ Non-native string values as numbers or booleans are represented as string values!
  *
+ * The optional `language` parameter is the language of the user interface driving the setup, e.g. `en` or `de_CH`.
+ * A driver should return its page texts and error messages in this language, and may add `en` as a fallback.
+ * A Remote reporting an API version below `0.55.1` may not send it.
+ *
  * The integration driver has to respond with one of the following action objects:
  * - `RequestUserInput`: request a user input
  * - `RequestUserConfirmation`: request a user confirmation
@@ -146,11 +181,13 @@ export class SetupDriver {
 export class DriverSetupRequest extends SetupDriver {
   reconfigure: boolean;
   setupData: { [key: string]: string };
+  language?: string;
 
-  constructor(reconfigure: boolean, setupData: { [key: string]: string }) {
+  constructor(reconfigure: boolean, setupData: { [key: string]: string }, language?: string) {
     super();
     this.reconfigure = reconfigure;
     this.setupData = setupData;
+    this.language = language;
   }
 }
 
@@ -199,18 +236,37 @@ export class SetupAction {
 
 /**
  * Setup action to request user input.
+ *
+ * To let the user correct rejected input, return the input page again with the `IntegrationSetupError.InvalidInput`
+ * error and an optional error message. The Remote shows the message with the page and the setup continues.
+ *
+ * ⚠️ `error` and `errorMessage` require a Remote reporting API version `0.55.1` or newer. An older Remote drops the whole
+ * message if it contains one of the new error codes, and ends the setup with any other error code. See
+ * {@link IntegrationSetupError} about checking the version and `min_core_api`.
+ *
+ * All text strings are either a simple string, which will be mapped to English, or a Map / Object containing multiple language strings.
+ * @param {string | Map<string, string>|Object.<string, string>} title Title of the request screen.
+ * @param {Array<object>} settings Array of input field definition objects. See Integration-API specification.
+ * @param {IntegrationSetupError} error Optional error to show with the page. The API only defines `InvalidInput` for this, which is also the default if only `errorMessage` is set.
+ * @param {string | Map<string, string>|Object.<string, string>} errorMessage Optional error message for the user. Plain text, at most 20 languages with 500 characters each.
  */
 export class RequestUserInput extends SetupAction {
   title: string | Map<string, string> | { [key: string]: string };
   settings: Array<{ [key: string]: object | string }>;
+  error?: IntegrationSetupError;
+  errorMessage?: string | Map<string, string> | { [key: string]: string };
 
   constructor(
     title: string | Map<string, string> | { [key: string]: string },
-    settings: Array<{ [key: string]: object | string }>
+    settings: Array<{ [key: string]: object | string }>,
+    error?: IntegrationSetupError,
+    errorMessage?: string | Map<string, string> | { [key: string]: string }
   ) {
     super();
     this.title = title;
     this.settings = settings;
+    this.error = error;
+    this.errorMessage = errorMessage;
   }
 }
 
@@ -245,13 +301,24 @@ export class RequestUserConfirmation extends SetupAction {
 
 /**
  * Setup action to abort setup process due to an error.
+ *
+ * ⚠️ The error message requires a Remote reporting API version `0.55.1` or newer, an older Remote ignores it. See
+ * {@link IntegrationSetupError} for the error codes with the same requirement: an older Remote drops the whole message.
+ *
+ * @param {string} errorType The error reason, see {@link IntegrationSetupError}. Defaults to `Other`.
+ * @param {string | Map<string, string>|Object.<string, string>} errorMessage Optional error message for the user. Either a simple string, which will be mapped to English, or a Map / Object containing multiple language strings. Plain text, at most 20 languages with 500 characters each.
  */
 export class SetupError extends SetupAction {
   errorType: string;
+  errorMessage?: string | Map<string, string> | { [key: string]: string };
 
-  constructor(errorType: string = IntegrationSetupError.Other) {
+  constructor(
+    errorType: string = IntegrationSetupError.Other,
+    errorMessage?: string | Map<string, string> | { [key: string]: string }
+  ) {
     super();
     this.errorType = errorType;
+    this.errorMessage = errorMessage;
   }
 }
 

@@ -9,6 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 _Changes in the next release_
 
+### Added
+
+- Driver setup flow, requires a Remote reporting API version `0.55.1` or newer ([#101](https://github.com/unfoldedcircle/integration-node-library/pull/101)):
+  - Optional error message for the user in `SetupError` and `driverSetupError()`.
+  - Optional error and error message in `RequestUserInput` and `requestDriverSetupUserInput()`, to let the user correct
+    rejected input.
+  - `DriverUnavailable`, `InvalidInput`, `Aborted`, `AlreadyConfigured` and `NotSupported` codes in
+    `IntegrationSetupError`. Only send them if the Remote is new enough, an older Remote drops the whole message.
+  - Optional user interface `language` in `DriverSetupRequest`.
+
 ---
 
 ## 0.7.0 - 2026-12-26
